@@ -1,0 +1,1 @@
+import{V as e,_ as t,d as n,g as r,k as i}from"../chunks/eg98aSGc.js";import"../chunks/xihTtKlq.js";var a=e({prerender:()=>!0});function o(e,a){var o=t(),s=i(o);n(s,()=>a.children),r(e,o)}export{o as component,a as universal};

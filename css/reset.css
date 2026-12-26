@@ -69,10 +69,15 @@ select {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+svg {
+  display: block;
 }
 
 /* Modern focus styles */
@@ -81,7 +86,7 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid #2457f5;
+  outline: 2px solid #2e355a;
   outline-offset: 2px;
 }
 
