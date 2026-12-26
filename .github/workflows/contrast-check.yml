@@ -2,8 +2,11 @@ name: "Contrast Check"
 on:
   pull_request:
     paths:
-      - 'css/brands.css'
+      - 'static/css/brands.css'
   workflow_dispatch:  # Manual trigger for testing
+
+permissions:
+  contents: read
 
 jobs:
   contrast-check:
@@ -15,9 +18,11 @@ jobs:
           fetch-depth: 0
 
       - name: Setup for PR comparison
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
         run: |
           echo "Fetching base branch for comparison"
-          git fetch origin ${{ github.base_ref || 'main' }}
+          git fetch origin -- "$BASE_REF"
 
       - name: Contrast Check (Review Me)
         run: |
@@ -34,18 +39,18 @@ jobs:
           # PRs set GITHUB_BASE_REF; manual workflow_dispatch runs fall back to main
           BASE_REF="${GITHUB_BASE_REF:-main}"
 
-          # Map each line of css/brands.css to its enclosing .button-* rule
+          # Map each line of static/css/brands.css to its enclosing .button-* rule
           # (lines between rules map to nothing)
           LINE_MAP=$(awk '{
             if (match($0, /\.button-[a-zA-Z0-9-]+/)) { cur = substr($0, RSTART+1, RLENGTH-1); inrule = 1 }
             if (inrule) print NR ":" cur
             if (index($0, "}") > 0) inrule = 0
-          }' css/brands.css)
+          }' static/css/brands.css)
 
           # Collect the buttons whose rule bodies contain changed lines,
           # so edits to existing buttons are checked too, not just newly added selectors.
           echo "Finding changed button styles..."
-          BUTTON_CLASSES=$(git diff -U0 "origin/$BASE_REF" -- css/brands.css \
+          BUTTON_CLASSES=$(git diff -U0 "origin/$BASE_REF" -- static/css/brands.css \
             | grep -E '^@@' \
             | sed -E 's/^@@ [^+]*\+([0-9]+)(,([0-9]+))?.*/\1 \3/' \
             | while read -r start count; do
@@ -190,28 +195,28 @@ jobs:
 
               # Extract button section
               # Avoid partial matches
-              button_start=$(grep -n "\.button-$button_class\( \|{\)" css/brands.css | cut -d: -f1)
+              button_start=$(grep -n "\.button-$button_class\( \|{\)" static/css/brands.css | cut -d: -f1)
               if [[ -z "$button_start" ]]; then
-                  button_start=$(grep -n "\.button-$button_class$" css/brands.css | cut -d: -f1)
+                  button_start=$(grep -n "\.button-$button_class$" static/css/brands.css | cut -d: -f1)
               fi
 
               if [[ -z "$button_start" ]]; then
-                  echo "🚩 Could not find button-$button_class in css/brands.css → Flagging for manual review."
+                  echo "🚩 Could not find button-$button_class in static/css/brands.css → Flagging for manual review."
                   NEEDS_MANUAL_REVIEW=1
                   continue
               fi
 
               # Look for the next closing bracket
-              button_end=$(tail -n +$button_start css/brands.css | grep -n "}" | head -1 | cut -d: -f1)
+              button_end=$(tail -n +$button_start static/css/brands.css | grep -n "}" | head -1 | cut -d: -f1)
               if [[ -z "$button_end" ]]; then
                   button_end=10
               fi
 
-              button_section=$(tail -n +$button_start css/brands.css | head -n $button_end)
+              button_section=$(tail -n +$button_start static/css/brands.css | head -n $button_end)
 
               # Check for gradient
               if echo "$button_section" | grep -q "background-image"; then
-                  echo "🚩 [./css/brands.css → $button_class] Detected gradient background → Flagging for manual review."
+                  echo "🚩 [./static/css/brands.css → $button_class] Detected gradient background → Flagging for manual review."
                   NEEDS_MANUAL_REVIEW=1
                   continue
               fi

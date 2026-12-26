@@ -25,7 +25,7 @@ jobs:
         run: npm ci
 
       - name: Format Check (Prettier)
-        run: npm run format || echo "Prettier formatting not strictly enforced yet"
+        run: npx prettier --check src vite.config.ts
 
       - name: Type Check (svelte-check)
         run: npm run check
